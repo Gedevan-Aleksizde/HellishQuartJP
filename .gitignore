@@ -1,4 +1,3 @@
-release/
 !/release/HellishQuartJP/AutoTranslator/Config.ini
 /dist/
 /build/
@@ -7,3 +6,5 @@ release/
 __pycache__/
 **/bin/
 **/obj/
+/installer/.xmake/
+/.xmake/
