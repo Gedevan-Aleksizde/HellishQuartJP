@@ -16,7 +16,10 @@ public static class LanguageScopeTests
     public sealed class Source
     {
         public IList mLanguages = new ArrayList { new Language() };
-        public TermData GetTermData(string key, bool allowCategory) { return new TermData(); }
+        public TermData term = new TermData();
+        public TermData GetTermData(string key, bool allowCategory) { return term; }
+        public void LoadLanguage(int index, bool unload, bool fallback, bool special, bool force)
+        { if (unload || special || !force) throw new Exception("Unsafe language load"); term.Languages[index] = "Original"; }
     }
     public sealed class Text { public string text { get; set; } }
 
@@ -69,6 +72,25 @@ public static class LanguageScopeTests
             Plugin.TextEnabled(ui);
             Check(ui.text, french ? "TranslatedFallback" : "Original");
         }
+        CurrentLanguageCode = "fr";
+        var unloaded = new Source();
+        unloaded.term.Languages[0] = "";
+        string recovered = "";
+        bool recoveredResult = false;
+        Plugin.TranslateTerm(unloaded, "sample", ref recovered, null, ref recoveredResult);
+        Check(recovered, "TranslatedTerm");
+        if (!recoveredResult) throw new Exception("Unloaded English was not recovered");
+        Check(Plugin.Catalog.TranslateText("Only I2"), "I2 fallback");
+        Check(Plugin.Catalog.TranslateText("Only I2\r\n"), "I2 fallback");
+        Check(Plugin.Catalog.TranslateText("Ambiguous"), null);
+        Check(Plugin.Catalog.TranslateText("  SMALLSWORD:\r\n"), "スモールソード：");
+        var render = new Text { text = "Only I2" };
+        Plugin.TextEnabled(render);
+        Check(render.text, "I2 fallback");
+        CurrentLanguageCode = "en";
+        render.text = "Only I2";
+        Plugin.TextEnabled(render);
+        Check(render.text, "Only I2");
         typeof(Plugin).GetField("manager", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(Plugin.Instance, null);
         CheckTerm(null, false);
         Console.WriteLine("PASS: I2, text setter and OnEnable respect Japanese/French target settings and explicit language overrides.");
@@ -82,6 +104,7 @@ namespace UnityEngine
     public class MonoBehaviour : Object
     {
         protected void Invoke(string method, float delay) { }
+        protected void InvokeRepeating(string method, float delay, float repeat) { }
         protected static void DontDestroyOnLoad(Object value) { }
     }
 }

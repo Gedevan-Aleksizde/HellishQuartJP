@@ -72,7 +72,7 @@ foreach ($name in @('BepInEx-MIT.txt','Doorstop-LGPL-2.1.txt','MonoMod-MIT.txt',
 Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination (Join-Path $hqjp 'Licenses/HellishQuartJP-Apache-2.0.txt')
 Copy-Item -LiteralPath (Join-Path $dependencies 'UnityDoorstop-4.6.0-source.zip') -Destination (Join-Path $hqjp 'Sources')
 Get-ChildItem -LiteralPath (Join-Path $root 'src') -Filter *.cs | Copy-Item -Destination (Join-Path $hqjp 'Sources')
-@{ Package='HellishQuartJP'; Version=$Version; PluginVersion='2.1.0'; LanguageCode=$language.code; LanguageName=$language.name; OS='Windows x64';
+@{ Package='HellishQuartJP'; Version=$Version; PluginVersion='2.2.0'; LanguageCode=$language.code; LanguageName=$language.name; OS='Windows x64';
     GameBuildTested='26432078'; UnityPlayerTested='2023.2.22f1'; BepInEx='5.4.23.6'; Doorstop='4.6.0';
     UsesXUnity=$false; CatalogFormat='GNU MO'; Catalog=('HQJP/Translations/' + $language.code + '.mo'); PrivateLoader='HQJP/BepInEx';
     UnityEngineReplacementDLLs=$false; MonoClassLibraries='Unity Editor 2023.2.20f1 / unityjit-win32'; OnlineTranslation=$false

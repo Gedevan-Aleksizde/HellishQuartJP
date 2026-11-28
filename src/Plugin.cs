@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace HellishQuartJP
 {
-    [BepInPlugin("hellishquartjp.localization", "Hellish Quart JP", "2.1.0")]
+    [BepInPlugin("hellishquartjp.localization", "Hellish Quart JP", "2.2.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         public static Plugin Instance;
@@ -26,6 +26,9 @@ namespace HellishQuartJP
         private string languageAliases = "日本語";
         private object font, tmpFont, tmpSource;
         private bool fontWarning;
+        private bool captureText;
+        private StreamWriter observed;
+        private readonly HashSet<string> observedTexts = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<MethodBase> enabledHooks = new HashSet<MethodBase>();
         [ThreadStatic] private static bool settingText;
         private const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
@@ -38,6 +41,8 @@ namespace HellishQuartJP
             targetLanguageName = Config.Bind("Localization", "LanguageName", "Japanese", "Game language name.").Value;
             languageAliases = Config.Bind("Localization", "LanguageAliases", "日本語", "Additional game language names, separated by |.").Value;
             fontName = Config.Bind("Display", "Font", "Yu Mincho", "Installed Windows font; empty keeps the game font.").Value;
+            captureText = Config.Bind("Developer", "CaptureUntranslatedText", false,
+                "Append missing displayed text to HQJP/Work/observed-strings.tsv for PO import.").Value;
             try { Catalog = MoCatalog.Load(Path.Combine(root, "Translations/" + targetLanguageCode + ".mo")); }
             catch (Exception error) { Catalog = null; Logger.LogWarning("Cannot load target MO catalog; export remains available: " + error.Message); }
             var game = Assembly.Load("Assembly-CSharp");
@@ -48,12 +53,16 @@ namespace HellishQuartJP
                 postfix: new HarmonyMethod(typeof(Plugin).GetMethod("TranslateTerm")));
             HookText("UnityEngine.UI", "UnityEngine.UI.Text");
             HookText("Unity.TextMeshPro", "TMPro.TMP_Text");
+            HookRender("UnityEngine.UI", "UnityEngine.UI.Text", "OnPopulateMesh");
+            HookRender("Unity.TextMeshPro", "TMPro.TextMeshProUGUI", "GenerateTextMesh");
+            HookRender("Unity.TextMeshPro", "TMPro.TextMeshPro", "GenerateTextMesh");
             if (Catalog != null) Logger.LogInfo("Loaded " + Catalog.Count + " " + targetLanguageCode + " MO translations. XUnity is not used.");
         }
 
         private void Start()
         {
             if (manager == null) return;
+            InvokeRepeating("RefreshLegacyText", 1f, 0.5f);
             bool export = Config.Bind("Developer", "ExportOnStartup", false,
                 "Export game English/target-language strings to HQJP/Work/game-strings.tsv. Disable after extraction.").Value;
             if (export || !String.IsNullOrEmpty(Environment.GetEnvironmentVariable("HQJP_EXPORT_DIRECTORY")))
@@ -75,6 +84,41 @@ namespace HellishQuartJP
                 }
             }
             catch (Exception error) { Logger.LogWarning("Text hook unavailable for " + typeName + ": " + error.Message); }
+        }
+
+        private void HookRender(string assemblyName, string typeName, string methodName)
+        {
+            try
+            {
+                var type = Assembly.Load(assemblyName).GetType(typeName, true);
+                var method = type.GetMethod(methodName, Any | BindingFlags.DeclaredOnly);
+                if (method == null) throw new MissingMethodException(typeName, methodName);
+                harmony.Patch(method, prefix: new HarmonyMethod(typeof(Plugin).GetMethod("TextEnabled")));
+                Logger.LogInfo("Text render hook: " + typeName + "." + methodName);
+            }
+            catch (Exception error) { Logger.LogWarning("Text render hook unavailable: " + error.Message); }
+        }
+
+        private void ObserveText(string text, object component)
+        {
+            if (!captureText || (Catalog != null && Catalog.IsTranslatedValue(text)) || String.IsNullOrWhiteSpace(text) || !observedTexts.Add(text)) return;
+            try
+            {
+                if (observed == null)
+                {
+                    var directory = Environment.GetEnvironmentVariable("HQJP_EXPORT_DIRECTORY");
+                    if (String.IsNullOrEmpty(directory)) directory = Path.Combine(root, "Work");
+                    Directory.CreateDirectory(directory);
+                    var path = Path.Combine(directory, "observed-strings.tsv");
+                    bool header = !File.Exists(path) || new FileInfo(path).Length == 0;
+                    observed = new StreamWriter(path, true, new UTF8Encoding(false));
+                    observed.AutoFlush = true;
+                    if (header) observed.WriteLine("context\tenglish\ttranslation\tlanguage\tdescription");
+                }
+                observed.WriteLine(Encode("text") + "\t" + Encode(text) + "\t" + Encode("") + "\t" +
+                    Encode(targetLanguageCode) + "\t" + Encode("Observed UI: " + component.GetType().FullName));
+            }
+            catch (Exception error) { captureText = false; Logger.LogWarning("UI capture failed: " + error.Message); }
         }
 
         private static object Field(object value, string name)
@@ -126,7 +170,14 @@ namespace HellishQuartJP
                 var texts = (string[])Field(term, "Languages");
                 if (en < 0 || en >= texts.Length) return;
                 var english = texts[en];
-                var translated = Catalog.Translate("i2:" + (string)Field(term, "Term"), english) ?? Catalog.Translate("text", english);
+                if (String.IsNullOrEmpty(english))
+                {
+                    var load = __instance.GetType().GetMethod("LoadLanguage", Any);
+                    if (load != null) load.Invoke(__instance, new object[] { en, false, true, false, true });
+                    texts = (string[])Field(term, "Languages");
+                    english = texts[en];
+                }
+                var translated = Catalog.Translate("i2:" + (string)Field(term, "Term"), english) ?? Catalog.TranslateText(english);
                 if (translated != null) { __1 = translated; __result = true; }
             }
             catch (Exception error) { Instance.Logger.LogError("I2 translation failed: " + error.Message); }
@@ -135,7 +186,8 @@ namespace HellishQuartJP
         public static void TextSetter(object __instance, ref string __0)
         {
             if (Catalog == null || Instance == null || settingText || String.IsNullOrEmpty(__0) || !Instance.Applies(null)) return;
-            var translation = Catalog.Translate("text", __0);
+            var translation = Catalog.TranslateText(__0);
+            if (translation == null) Instance.ObserveText(__0, __instance);
             if (translation != null) __0 = translation;
             if (ContainsNonAscii(__0)) Instance.ApplyFont(__instance);
         }
@@ -148,7 +200,8 @@ namespace HellishQuartJP
                 var property = __instance.GetType().GetProperty("text", Any);
                 if (property == null || property.PropertyType != typeof(string)) return;
                 var text = (string)property.GetValue(__instance, null);
-                var translated = Catalog.Translate("text", text);
+                var translated = Catalog.TranslateText(text);
+                if (translated == null) Instance.ObserveText(text, __instance);
                 if (translated != null)
                 {
                     settingText = true;
@@ -159,6 +212,19 @@ namespace HellishQuartJP
                 if (ContainsNonAscii(text)) Instance.ApplyFont(__instance);
             }
             catch (Exception error) { Instance.Logger.LogWarning("Text refresh failed: " + error.Message); }
+        }
+
+        private void RefreshLegacyText()
+        {
+            if (Catalog == null || !Applies(null)) return;
+            try
+            {
+                var type = Assembly.Load("UnityEngine.TextRenderingModule").GetType("UnityEngine.TextMesh", false);
+                var find = typeof(UnityEngine.Object).GetMethod("FindObjectsOfType", new[] { typeof(Type) });
+                if (type == null || find == null) return;
+                foreach (var component in (IEnumerable)find.Invoke(null, new object[] { type })) TextEnabled(component);
+            }
+            catch (Exception error) { Logger.LogWarning("Legacy text refresh failed: " + error.Message); }
         }
 
         private static bool ContainsNonAscii(string text)
@@ -244,6 +310,6 @@ namespace HellishQuartJP
 
         private static string Encode(string value)
         { return Convert.ToBase64String(Encoding.UTF8.GetBytes(value ?? "")); }
-        private void OnDestroy() { if (harmony != null) harmony.UnpatchSelf(); Instance = null; }
+        private void OnDestroy() { if (observed != null) observed.Dispose(); if (harmony != null) harmony.UnpatchSelf(); Instance = null; }
     }
 }

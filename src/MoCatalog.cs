@@ -16,6 +16,27 @@ namespace HellishQuartJP
             string result;
             return entries.TryGetValue(context + "\u0004" + english, out result) ? result : null;
         }
+        private readonly HashSet<string> translatedValues = new HashSet<string>(StringComparer.Ordinal);
+        public bool IsTranslatedValue(string text) { return translatedValues.Contains(Normalize(text)); }
+        private readonly Dictionary<string, string> normalized = new Dictionary<string, string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> textFallback = new Dictionary<string, string>(StringComparer.Ordinal);
+        private static string Normalize(string text)
+        { return (text ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Trim(); }
+        private static void Unique(Dictionary<string, string> index, string key, string value)
+        {
+            string previous;
+            if (!index.TryGetValue(key, out previous)) index[key] = value;
+            else if (previous != value) index[key] = null;
+        }
+        public string TranslateText(string text)
+        {
+            var exact = Translate("text", text);
+            if (exact != null) return exact;
+            string result;
+            var key = Normalize(text);
+            if (normalized.TryGetValue("text\u0004" + key, out result) && result != null) return result;
+            return textFallback.TryGetValue(key, out result) ? result : null;
+        }
         public static MoCatalog Load(string path)
         {
             var data = File.ReadAllBytes(path);
@@ -48,6 +69,15 @@ namespace HellishQuartJP
                     throw new InvalidDataException("This MO catalog must contain singular entries only.");
                 if (catalog.entries.ContainsKey(key)) throw new InvalidDataException("Duplicate MO key.");
                 catalog.entries.Add(key, value);
+            }
+            foreach (var pair in catalog.entries)
+            {
+                catalog.translatedValues.Add(Normalize(pair.Value));
+                int split = pair.Key.IndexOf('\u0004');
+                if (split < 0) continue;
+                string context = pair.Key.Substring(0, split), text = Normalize(pair.Key.Substring(split + 1));
+                Unique(catalog.normalized, context + "\u0004" + text, pair.Value);
+                if (context.StartsWith("i2:", StringComparison.Ordinal)) Unique(catalog.textFallback, text, pair.Value);
             }
             return catalog;
         }
