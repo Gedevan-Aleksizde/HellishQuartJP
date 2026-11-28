@@ -17,7 +17,7 @@ class BuildConfigTests(unittest.TestCase):
     def test_french_paths_and_parameters(self):
         value = self.config('version: "1.2.3"\nlanguage:\n  code: fr\n  name: French\n  aliases: [Français]\n  font: Arial\n')
         self.assertTrue(value['po_file'].replace('\\','/').endswith('/po/fr/fr.po'))
-        self.assertEqual(value['package_name'], 'HellishQuartJP-fr')
+        self.assertEqual(value['package_name'], 'HellishQuart-fr')
         self.assertIn('-1.2.3-fr-', value['zip_name'])
         self.assertEqual(value['language']['aliases'], ['Français'])
 

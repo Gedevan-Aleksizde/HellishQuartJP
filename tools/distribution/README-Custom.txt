@@ -1,8 +1,8 @@
-Hellish Quart JP - 独自プラグイン版
+﻿Hellish Quart JP - 独自プラグイン版
 配布版 @VERSION@ / 対象言語 @LANGUAGE_NAME@（@LANGUAGE_CODE@） / Windows x64 / Unity 2023.2.22f1
 
 導入
-ゲームを終了し、HellishQuartJP フォルダの中身を Hellish Quart.exe と同じ場所へ
+ゲームを終了し、@PACKAGE_NAME@ フォルダの中身を Hellish Quart.exe と同じ場所へ
 コピーしてください。同名ファイルはすべて上書きします。
 ゲーム本体の言語は @LANGUAGE_NAME@ にしてください。他の言語は変更しません。
 

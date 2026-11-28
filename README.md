@@ -28,7 +28,7 @@ language:
 `code` はゲームの言語コード、`name` はI2で使われる言語名、`aliases` は追加の言語名です。
 `font` を空文字列にするとゲーム標準フォントを維持します。
 例えばフランス語なら `code: fr`、`name: French`、`aliases: [Français]`、`font: Arial` にします。
-翻訳元は `../po/<code>/<code>.po`、出力先は `dist/HellishQuartJP-<code>/` です。
+翻訳元は `../po/<code>/<code>.po`、出力先は `dist/HellishQuart-<code>/` です。
 ZIP名は `HellishQuartJP-<version>-<code>-Unity2023.2.22-win-x64.zip` です。
 設定を替える場合は `-ConfigFile`、翻訳元を替える場合は `-PoFile` を指定します。
 `-Version` はバージョンだけを一時的に上書きし、YAMLを変更しません。

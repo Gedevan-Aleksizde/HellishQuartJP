@@ -50,7 +50,7 @@ def load_config(path: Path = DEFAULT_CONFIG, version: str | None = None) -> dict
     if any("|" in value for value in [name, *aliases]):
         raise ValueError("Language names/aliases cannot contain |")
     font = _string(language.get("font", ""), "language.font", empty=True)
-    package_name = "HellishQuartJP-" + code
+    package_name = "HellishQuart-" + code
     return {"version": version, "language": {"code": code, "name": name, "aliases": aliases, "font": font},
             "po_file": str((ROOT / "../po" / code / (code + ".po")).resolve()),
             "mo_file": str(ROOT / "build" / (code + ".mo")),

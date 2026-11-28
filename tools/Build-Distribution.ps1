@@ -63,8 +63,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Plugin compilation failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Font patcher compilation failed.' }
 & $uv run --locked --project $root python (Join-Path $PSScriptRoot 'catalog.py') compile $PoFile (Join-Path $hqjp ('Translations/' + $language.code + '.mo')) --include-fuzzy --config $ConfigFile
 if ($LASTEXITCODE -ne 0) { throw 'MO compilation failed.' }
-(Get-Content -LiteralPath (Join-Path $sources 'README-Custom.txt') -Raw -Encoding UTF8).Replace('@VERSION@',$Version).Replace('@LANGUAGE_CODE@',$language.code).Replace('@LANGUAGE_NAME@',$language.name).Replace('@FONT_NAME@',$language.font) | Set-Content -LiteralPath (Join-Path $package 'README-HellishQuartJP.txt') -Encoding UTF8
-(Get-Content -LiteralPath (Join-Path $sources 'README-Package.md') -Raw -Encoding UTF8).Replace('@VERSION@',$Version).Replace('@LANGUAGE_CODE@',$language.code).Replace('@LANGUAGE_NAME@',$language.name).Replace('@FONT_NAME@',$language.font) | Set-Content -LiteralPath (Join-Path $package 'README.md') -Encoding UTF8
+(Get-Content -LiteralPath (Join-Path $sources 'README-Custom.txt') -Raw -Encoding UTF8).Replace('@VERSION@',$Version).Replace('@LANGUAGE_CODE@',$language.code).Replace('@LANGUAGE_NAME@',$language.name).Replace('@FONT_NAME@',$language.font).Replace('@PACKAGE_NAME@',$settings.package_name) | Set-Content -LiteralPath (Join-Path $package 'README-HellishQuartJP.txt') -Encoding UTF8
+(Get-Content -LiteralPath (Join-Path $sources 'README-Package.md') -Raw -Encoding UTF8).Replace('@VERSION@',$Version).Replace('@LANGUAGE_CODE@',$language.code).Replace('@LANGUAGE_NAME@',$language.name).Replace('@FONT_NAME@',$language.font).Replace('@PACKAGE_NAME@',$settings.package_name) | Set-Content -LiteralPath (Join-Path $package 'README.md') -Encoding UTF8
 Copy-Item -LiteralPath (Join-Path $sources 'NOTICE-Custom.txt') -Destination (Join-Path $hqjp 'THIRD-PARTY-NOTICES.txt')
 foreach ($name in @('BepInEx-MIT.txt','Doorstop-LGPL-2.1.txt','MonoMod-MIT.txt','HarmonyX-MIT.txt','Harmony-MIT.txt','Mono.Cecil-MIT.txt','Mono-LICENSE.txt')) {
     Copy-Item -LiteralPath (Join-Path $sources ('licenses/' + $name)) -Destination (Join-Path $hqjp 'Licenses')
@@ -87,7 +87,7 @@ $zip = Join-Path $root ('dist/' + $settings.zip_name)
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 $archive = [IO.Compression.ZipFile]::Open($zip,[IO.Compression.ZipArchiveMode]::Create)
 try { foreach ($file in Get-ChildItem -LiteralPath $package -Recurse -File) {
-    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$file.FullName,('HellishQuartJP/'+$file.FullName.Substring($package.Length+1).Replace('\','/')),[IO.Compression.CompressionLevel]::Optimal) | Out-Null
+    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$file.FullName,($settings.package_name+'/'+$file.FullName.Substring($package.Length+1).Replace('\','/')),[IO.Compression.CompressionLevel]::Optimal) | Out-Null
 } } finally { $archive.Dispose() }
 Write-Output "Package: $package"
 Write-Output "ZIP: $zip"
