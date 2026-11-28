@@ -1,0 +1,1 @@
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/Build-Distribution.ps1 -PoFile 'C:/translations/ja.po'
