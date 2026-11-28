@@ -45,7 +45,7 @@ namespace HellishQuartJP
                 string key = read(u32(op+4), u32(op)), value = read(u32(tp+4), u32(tp));
                 if (key.Length == 0 || value.Length == 0) continue;
                 if (key.IndexOf('\0') >= 0 || value.IndexOf('\0') >= 0)
-                    throw new InvalidDataException("This Japanese catalog must contain singular entries only.");
+                    throw new InvalidDataException("This MO catalog must contain singular entries only.");
                 if (catalog.entries.ContainsKey(key)) throw new InvalidDataException("Duplicate MO key.");
                 catalog.entries.Add(key, value);
             }

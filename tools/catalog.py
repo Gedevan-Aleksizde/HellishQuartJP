@@ -1,4 +1,4 @@
-"""Dependency-free PO editing pipeline and standard GNU MO compiler for HQJP."""
+"""Language-aware PO editing pipeline and standard GNU MO compiler for HQJP."""
 from __future__ import annotations
 import argparse
 import ast
@@ -90,6 +90,26 @@ HEADER = ("Project-Id-Version: HellishQuartJP 2.0\nLanguage: ja\nMIME-Version: 1
           "Plural-Forms: nplurals=1; plural=0;\n")
 
 
+def normalize_language(language: str) -> str:
+    return language.replace("_", "-").casefold()
+
+
+def catalog_header(language: str | None, previous: str = "") -> str:
+    match = re.search(r"^Language: *([^\n]*)", previous, re.M)
+    previous_language = match.group(1).strip() if match else ""
+    language = language or previous_language or "ja"
+    if previous_language and normalize_language(previous_language) != normalize_language(language):
+        raise ValueError(f"PO language {previous_language!r} differs from target {language!r}")
+    if previous:
+        return previous if previous_language else previous.rstrip("\n") + "\nLanguage: " + language + "\n"
+    header = HEADER.replace("Language: ja\n", "Language: " + language + "\n")
+    # Only singular entries are supported. Do not assign Japanese plural rules
+    # to another language; retain the translator's rules in existing headers.
+    if normalize_language(language) != "ja":
+        header = re.sub(r"^Plural-Forms:.*\n", "", header, flags=re.M)
+    return header
+
+
 def placeholders(text: str) -> Counter:
     # Preserve I2 parameters and .NET format items, while allowing their order to change.
     pattern = r"\{\[[^\]]+\]\}|\[i2p_[^\]]+\]|(?<!\{)\{(?:\d+|[A-Za-z_]\w*)(?:[,:][^{}]*)?\}(?!\})"
@@ -109,10 +129,11 @@ def legacy(path: Path) -> dict[str, str]:
     return result
 
 
-def merge_dump(dump: Path, old: list[Entry], manual: dict[str, str]) -> list[Entry]:
+def merge_dump(dump: Path, old: list[Entry], manual: dict[str, str], language: str = "ja") -> list[Entry]:
     prior = {(e.context, e.msgid): e for e in old if not e.obsolete and e.msgid}
     by_context = {e.context: e for e in old if not e.obsolete and e.context.startswith("i2:")}
-    result = [Entry(msgstr=HEADER)]
+    previous_header = next((e.msgstr for e in old if not e.msgid and not e.obsolete), "")
+    result = [Entry(msgstr=catalog_header(language, previous_header))]
     seen = set()
     def add(e: Entry):
         key = (e.context, e.msgid)
@@ -135,12 +156,22 @@ def merge_dump(dump: Path, old: list[Entry], manual: dict[str, str]) -> list[Ent
     with dump.open(encoding="utf-8-sig", newline="") as stream:
         for row in csv.DictReader(stream, delimiter="\t"):
             values = {k: base64.b64decode(v, validate=True).decode("utf-8") for k, v in row.items()}
-            en, ja = values["english"], values["japanese"]
+            en = values["english"]
+            if "translation" in values:
+                if normalize_language(values.get("language", "")) != normalize_language(language):
+                    raise ValueError("Dump language differs from target " + language)
+                target = values["translation"]
+            elif "japanese" in values:
+                # Legacy exports contain Japanese only. Reuse their English/IDs
+                # to initialize another language, never their Japanese values.
+                target = values["japanese"] if normalize_language(language) == "ja" else ""
+            else:
+                raise ValueError("Dump needs translation/language or legacy japanese columns")
             translated = manual.get(en)
-            e = Entry(values["context"], en, translated if translated is not None else ja)
-            if translated is None and ja:
+            e = Entry(values["context"], en, translated if translated is not None else target)
+            if translated is None and target:
                 e.flags.add("fuzzy")
-                e.comments.append("Existing game Japanese; review and remove fuzzy to use.")
+                e.comments.append("Existing game translation; review before use.")
             if values["description"]:
                 e.comments.append(values["description"])
             add(e)
@@ -158,8 +189,9 @@ def merge_dump(dump: Path, old: list[Entry], manual: dict[str, str]) -> list[Ent
     return result
 
 
-def compile_mo(entries: list[Entry], path: Path, include_fuzzy: bool = False):
-    messages = {"": HEADER}
+def compile_mo(entries: list[Entry], path: Path, include_fuzzy: bool = False, language: str | None = None):
+    previous_header = next((e.msgstr for e in entries if not e.msgid and not e.obsolete), "")
+    messages = {"": catalog_header(language, previous_header)}
     for e in entries:
         if e.obsolete or ("fuzzy" in e.flags and not include_fuzzy) or not e.msgid or not e.msgstr:
             continue
@@ -191,22 +223,29 @@ def compile_mo(entries: list[Entry], path: Path, include_fuzzy: bool = False):
 def main():
     parser = argparse.ArgumentParser(__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    extract = sub.add_parser("import", help="Merge runtime English/Japanese dump into editable PO")
+    extract = sub.add_parser("import", help="Merge runtime English/target-language dump into editable PO")
     extract.add_argument("dump", type=Path)
-    extract.add_argument("po", type=Path)
+    extract.add_argument("po", type=Path, nargs="?")
     extract.add_argument("--legacy", type=Path)
     build = sub.add_parser("compile", help="Compile translations into standard GNU MO")
-    build.add_argument("po", type=Path)
-    build.add_argument("mo", type=Path)
+    build.add_argument("po", type=Path, nargs="?")
+    build.add_argument("mo", type=Path, nargs="?")
     build.add_argument("--include-fuzzy", action="store_true", help="Include fuzzy translations without changing PO flags")
+    from build_config import DEFAULT_CONFIG, load_config
+    for command in (extract, build):
+        command.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     args = parser.parse_args()
+    config = load_config(args.config)
+    args.po = args.po or Path(config["po_file"])
+    language = config["language"]["code"]
     if args.command == "import":
         old = read_po(args.po) if args.po.exists() else []
-        entries = merge_dump(args.dump, old, legacy(args.legacy) if args.legacy else {})
+        entries = merge_dump(args.dump, old, legacy(args.legacy) if args.legacy else {}, language=language)
         write_po(entries, args.po)
         print(f"PO: {len(entries)-1} entries; {sum('fuzzy' in e.flags for e in entries)} fuzzy; {args.po}")
     else:
-        count = compile_mo(read_po(args.po), args.mo, include_fuzzy=args.include_fuzzy)
+        args.mo = args.mo or Path(config["mo_file"])
+        count = compile_mo(read_po(args.po), args.mo, include_fuzzy=args.include_fuzzy, language=language)
         print(f"MO: {count} translations; {args.mo}")
 
 

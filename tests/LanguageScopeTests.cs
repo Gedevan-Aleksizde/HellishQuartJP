@@ -53,9 +53,25 @@ public static class LanguageScopeTests
             Plugin.TextEnabled(ui);
             Check(ui.text, japanese ? "TranslatedFallback" : "Original");
         }
+        foreach (var pair in new[] { new[] { "targetLanguageCode", "fr" }, new[] { "targetLanguageName", "French" }, new[] { "languageAliases", "Français" } })
+            typeof(Plugin).GetField(pair[0], BindingFlags.Instance | BindingFlags.NonPublic).SetValue(Plugin.Instance, pair[1]);
+        foreach (var language in new[] { "en", "English", "Japanese", "日本語", "ja", "de", "fr", "fr-CA", "FR", "French", "Français" })
+        {
+            CurrentLanguageCode = language;
+            bool french = language == "fr" || language == "fr-CA" || language == "FR" || language == "French" || language == "Français";
+            CheckTerm(null, french);
+            CheckTerm("French", true);
+            CheckTerm("Japanese", false);
+            string value = "Original";
+            Plugin.TextSetter(new Text(), ref value);
+            Check(value, french ? "TranslatedFallback" : "Original");
+            var ui = new Text { text = "Original" };
+            Plugin.TextEnabled(ui);
+            Check(ui.text, french ? "TranslatedFallback" : "Original");
+        }
         typeof(Plugin).GetField("manager", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(Plugin.Instance, null);
         CheckTerm(null, false);
-        Console.WriteLine("PASS: I2, text setter and OnEnable only translate Japanese; explicit language overrides respected.");
+        Console.WriteLine("PASS: I2, text setter and OnEnable respect Japanese/French target settings and explicit language overrides.");
     }
 }
 

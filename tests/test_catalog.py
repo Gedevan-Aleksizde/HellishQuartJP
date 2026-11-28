@@ -73,6 +73,66 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             read_po(path)
 
+    def write_dump(self, fields, values):
+        path = self.directory / "dump.tsv"
+        with path.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.writer(stream, delimiter="\t")
+            writer.writerow(fields)
+            writer.writerow([base64.b64encode(value.encode()).decode() for value in values])
+        return path
+
+    def test_french_import_and_mo_metadata(self):
+        dump = self.write_dump(["context", "english", "translation", "language", "description"],
+                               ["i2:save", "Save", "Enregistrer", "fr", ""])
+        entries = merge_dump(dump, [], {}, language="fr")
+        self.assertIn("Language: fr\n", entries[0].msgstr)
+        self.assertNotIn("Plural-Forms: nplurals=1", entries[0].msgstr)
+        self.assertEqual(entries[1].msgstr, "Enregistrer")
+        self.assertIn("fuzzy", entries[1].flags)
+        mo = self.directory / "fr.mo"
+        compile_mo(entries, mo, include_fuzzy=True, language="fr")
+        translations = gettext.GNUTranslations(io.BytesIO(mo.read_bytes()))
+        self.assertEqual(translations.info()["language"], "fr")
+        self.assertEqual(translations.pgettext("i2:save", "Save"), "Enregistrer")
+
+    def test_legacy_japanese_dump_does_not_seed_other_language(self):
+        dump = self.write_dump(["context", "english", "japanese", "description"],
+                               ["i2:save", "Save", "保存する", ""])
+        entries = merge_dump(dump, [], {}, language="fr")
+        self.assertEqual(entries[1].msgstr, "")
+        old = [Entry(msgstr="Language: fr\n"), Entry("i2:save", "Save", "Enregistrer", {"fuzzy"})]
+        entries = merge_dump(dump, old, {}, language="fr")
+        self.assertEqual(entries[1].msgstr, "Enregistrer")
+        self.assertEqual(entries[1].flags, {"fuzzy"})
+
+    def test_mixed_language_input_is_rejected(self):
+        dump = self.write_dump(["context", "english", "translation", "language", "description"],
+                               ["i2:save", "Save", "保存する", "ja", ""])
+        with self.assertRaises(ValueError):
+            merge_dump(dump, [], {}, language="fr")
+        with self.assertRaises(ValueError):
+            compile_mo([Entry(msgstr=HEADER)], self.directory / "wrong.mo", language="fr")
+
+    def test_existing_header_and_plural_rules_preserved(self):
+        header = "Language: fr\nPlural-Forms: nplurals=2; plural=(n > 1);\nX-Custom: retained\nContent-Type: text/plain; charset=UTF-8\n"
+        mo = self.directory / "fr.mo"
+        compile_mo([Entry(msgstr=header)], mo, language="fr")
+        translations = gettext.GNUTranslations(io.BytesIO(mo.read_bytes()))
+        self.assertEqual(translations.info()["x-custom"], "retained")
+        self.assertEqual(translations.plural(2), 1)
+
+    def test_cli_uses_yaml_target_language(self):
+        import subprocess
+        config = self.directory / "fr.yaml"
+        config.write_text('version: "test"\nlanguage: {code: fr, name: French, aliases: [Français], font: Arial}\n', encoding="utf-8")
+        dump = self.write_dump(["context", "english", "translation", "language", "description"],
+                               ["i2:save", "Save", "Enregistrer", "fr", ""])
+        po, mo = self.directory / "fr.po", self.directory / "fr.mo"
+        script = Path(__file__).resolve().parents[1] / "tools/catalog.py"
+        subprocess.run([sys.executable, str(script), "import", str(dump), str(po), "--config", str(config)], check=True, capture_output=True)
+        subprocess.run([sys.executable, str(script), "compile", str(po), str(mo), "--config", str(config), "--include-fuzzy"], check=True, capture_output=True)
+        self.assertEqual(gettext.GNUTranslations(io.BytesIO(mo.read_bytes())).info()["language"], "fr")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace HellishQuartJP
 {
-    [BepInPlugin("hellishquartjp.localization", "Hellish Quart JP", "2.0.0")]
+    [BepInPlugin("hellishquartjp.localization", "Hellish Quart JP", "2.1.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         public static Plugin Instance;
@@ -21,6 +21,9 @@ namespace HellishQuartJP
         private Type manager;
         private string root;
         private string fontName;
+        private string targetLanguageCode = "ja";
+        private string targetLanguageName = "Japanese";
+        private string languageAliases = "日本語";
         private object font, tmpFont, tmpSource;
         private bool fontWarning;
         private readonly HashSet<MethodBase> enabledHooks = new HashSet<MethodBase>();
@@ -31,9 +34,12 @@ namespace HellishQuartJP
         {
             Instance = this;
             root = Path.GetDirectoryName(Paths.BepInExRootPath);
-            fontName = Config.Bind("Display", "Font", "Yu Mincho", "Installed Windows font used for Japanese UGUI text.").Value;
-            try { Catalog = MoCatalog.Load(Path.Combine(root, "Translations/ja.mo")); }
-            catch (Exception error) { Logger.LogError("Cannot load Japanese MO catalog: " + error); return; }
+            targetLanguageCode = Config.Bind("Localization", "LanguageCode", "ja", "Target language code.").Value;
+            targetLanguageName = Config.Bind("Localization", "LanguageName", "Japanese", "Game language name.").Value;
+            languageAliases = Config.Bind("Localization", "LanguageAliases", "日本語", "Additional game language names, separated by |.").Value;
+            fontName = Config.Bind("Display", "Font", "Yu Mincho", "Installed Windows font; empty keeps the game font.").Value;
+            try { Catalog = MoCatalog.Load(Path.Combine(root, "Translations/" + targetLanguageCode + ".mo")); }
+            catch (Exception error) { Catalog = null; Logger.LogWarning("Cannot load target MO catalog; export remains available: " + error.Message); }
             var game = Assembly.Load("Assembly-CSharp");
             manager = game.GetType("I2.Loc.LocalizationManager", true);
             harmony = new Harmony("hellishquartjp.localization");
@@ -42,14 +48,14 @@ namespace HellishQuartJP
                 postfix: new HarmonyMethod(typeof(Plugin).GetMethod("TranslateTerm")));
             HookText("UnityEngine.UI", "UnityEngine.UI.Text");
             HookText("Unity.TextMeshPro", "TMPro.TMP_Text");
-            Logger.LogInfo("Loaded " + Catalog.Count + " MO translations. XUnity is not used.");
+            if (Catalog != null) Logger.LogInfo("Loaded " + Catalog.Count + " " + targetLanguageCode + " MO translations. XUnity is not used.");
         }
 
         private void Start()
         {
             if (manager == null) return;
             bool export = Config.Bind("Developer", "ExportOnStartup", false,
-                "Export game English/Japanese strings to HQJP/Work/game-strings.tsv. Disable after extraction.").Value;
+                "Export game English/target-language strings to HQJP/Work/game-strings.tsv. Disable after extraction.").Value;
             if (export || !String.IsNullOrEmpty(Environment.GetEnvironmentVariable("HQJP_EXPORT_DIRECTORY")))
                 Invoke("ExportSources", 3f);
         }
@@ -74,14 +80,17 @@ namespace HellishQuartJP
         private static object Field(object value, string name)
         { return value.GetType().GetField(name, Any).GetValue(value); }
 
+        private static string NormalizeCode(string code)
+        { return (code ?? "").Replace('_', '-'); }
+
         private static int LanguageIndex(object source, string code)
         {
             var languages = (IList)Field(source, "mLanguages");
+            code = NormalizeCode(code);
             for (int i = 0; i < languages.Count; i++)
-            {
-                string value = (string)Field(languages[i], "Code");
-                if (value == code || (value != null && value.StartsWith(code + "-", StringComparison.OrdinalIgnoreCase))) return i;
-            }
+                if (String.Equals(NormalizeCode((string)Field(languages[i], "Code")), code, StringComparison.OrdinalIgnoreCase)) return i;
+            for (int i = 0; i < languages.Count; i++)
+                if (NormalizeCode((string)Field(languages[i], "Code")).StartsWith(code + "-", StringComparison.OrdinalIgnoreCase)) return i;
             return -1;
         }
 
@@ -95,10 +104,14 @@ namespace HellishQuartJP
                 if (property == null) return false;
                 language = (string)property.GetValue(null, null);
             }
-            return !String.IsNullOrEmpty(language) &&
-                (String.Equals(language, "ja", StringComparison.OrdinalIgnoreCase) ||
-                 String.Equals(language, "Japanese", StringComparison.OrdinalIgnoreCase) || language == "日本語" ||
-                 language.StartsWith("ja-", StringComparison.OrdinalIgnoreCase));
+            if (String.IsNullOrEmpty(language)) return false;
+            if (String.Equals(language, targetLanguageName, StringComparison.OrdinalIgnoreCase)) return true;
+            foreach (var alias in (languageAliases ?? "").Split('|'))
+                if (alias.Length > 0 && String.Equals(language, alias, StringComparison.OrdinalIgnoreCase)) return true;
+            language = NormalizeCode(language);
+            var code = NormalizeCode(targetLanguageCode);
+            return code.Length > 0 && (String.Equals(language, code, StringComparison.OrdinalIgnoreCase) ||
+                language.StartsWith(code + "-", StringComparison.OrdinalIgnoreCase));
         }
 
         public static void TranslateTerm(object __instance, string __0, ref string __1, string __2, ref bool __result)
@@ -124,7 +137,7 @@ namespace HellishQuartJP
             if (Catalog == null || Instance == null || settingText || String.IsNullOrEmpty(__0) || !Instance.Applies(null)) return;
             var translation = Catalog.Translate("text", __0);
             if (translation != null) __0 = translation;
-            if (ContainsJapanese(__0)) Instance.ApplyFont(__instance);
+            if (ContainsNonAscii(__0)) Instance.ApplyFont(__instance);
         }
 
         public static void TextEnabled(object __instance)
@@ -143,20 +156,21 @@ namespace HellishQuartJP
                     finally { settingText = false; }
                     text = translated;
                 }
-                if (ContainsJapanese(text)) Instance.ApplyFont(__instance);
+                if (ContainsNonAscii(text)) Instance.ApplyFont(__instance);
             }
             catch (Exception error) { Instance.Logger.LogWarning("Text refresh failed: " + error.Message); }
         }
 
-        private static bool ContainsJapanese(string text)
+        private static bool ContainsNonAscii(string text)
         {
             if (text == null) return false;
-            foreach (char c in text) if ((c >= '\u3040' && c <= '\u30ff') || (c >= '\u3400' && c <= '\u9fff')) return true;
+            foreach (char c in text) if (c >= '\u0080') return true;
             return false;
         }
 
         private void ApplyFont(object text)
         {
+            if (String.IsNullOrEmpty(fontName)) return;
             try
             {
                 if (font == null)
@@ -189,7 +203,7 @@ namespace HellishQuartJP
             }
             catch (Exception error)
             {
-                if (!fontWarning) { fontWarning = true; Logger.LogWarning("Japanese font unavailable: " + error); }
+                if (!fontWarning) { fontWarning = true; Logger.LogWarning("Target-language font unavailable: " + error); }
             }
         }
 
@@ -205,20 +219,20 @@ namespace HellishQuartJP
                 int count = 0;
                 using (var writer = new StreamWriter(Path.Combine(directory, "game-strings.tsv"), false, new UTF8Encoding(false)))
                 {
-                    writer.WriteLine("context\tenglish\tjapanese\tdescription");
+                    writer.WriteLine("context\tenglish\ttranslation\tlanguage\tdescription");
                     foreach (var source in sources)
                     {
                         source.GetType().GetMethod("LoadAllLanguages").Invoke(source, new object[] { true });
-                        int en = LanguageIndex(source, "en"), ja = LanguageIndex(source, "ja");
+                        int en = LanguageIndex(source, "en"), target = LanguageIndex(source, targetLanguageCode);
                         foreach (var term in (IList)Field(source, "mTerms"))
                         {
                             if (Field(term, "TermType").ToString() != "Text") continue;
                             var texts = (string[])Field(term, "Languages");
                             string english = en >= 0 && en < texts.Length ? texts[en] : null;
                             if (String.IsNullOrEmpty(english)) continue;
-                            string japanese = ja >= 0 && ja < texts.Length ? texts[ja] : "";
+                            string translated = target >= 0 && target < texts.Length ? texts[target] : "";
                             writer.WriteLine(Encode("i2:" + Field(term, "Term")) + "\t" + Encode(english) + "\t" +
-                                Encode(japanese) + "\t" + Encode((string)Field(term, "Description")));
+                                Encode(translated) + "\t" + Encode(targetLanguageCode) + "\t" + Encode((string)Field(term, "Description")));
                             count++;
                         }
                     }

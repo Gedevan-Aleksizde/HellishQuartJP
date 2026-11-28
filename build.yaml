@@ -1,0 +1,6 @@
+version: "2026.11.28.1"
+language:
+  code: ja
+  name: Japanese
+  aliases: [日本語]
+  font: Yu Mincho

@@ -1,8 +1,8 @@
-﻿Hellish Quart JP 開発・配布手順
+Hellish Quart JP 開発・配布手順
 
 publicリポジトリのルート（src、tools があるフォルダ）で実行します。
 詳細な翻訳手順：../po/ja/作業手順.txt
-翻訳の正本：../po/ja/ja.po
+翻訳の正本：../po/<code>/<code>.po（build.yamlのlanguage.code）
 用語集：../po/ja/terminology.csv
 
 Python 環境の準備（uv を導入後、プロジェクトルートで実行）：
@@ -13,9 +13,10 @@ Python は .python-version の 3.12.12、依存関係は pyproject.toml と uv.l
 
 配布物をビルドする：
   powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/Build-Distribution.ps1
-出力：dist/HellishQuartJP/ と dist のバージョン名付き ZIP。
+設定：build.yaml（version、language.code/name/aliases/font）
+出力：dist/HellishQuartJP-<code>/ と dist のバージョン・言語名付き ZIP。
 fuzzy の訳文も収録し、PO のフラグは変更しません。
-ゲームの言語が日本語の場合だけ訳文を適用します。
+ゲームの言語が対象言語の場合だけ訳文を適用します。
 
 依存ソース：external/BepInEx/ と external/UnityDoorstop/（コミット固定のsubmodule）
 管理DLL：NuGet.Config と dependencies/locks/（ロックモードで復元）

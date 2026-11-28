@@ -1,11 +1,13 @@
 ﻿[CmdletBinding()]
 param(
+    [string] $ConfigFile = '',
     [string] $GameDirectory = 'C:/Program Files (x86)/Steam/steamapps/common/Hellish Quart'
 )
 
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$source = (Resolve-Path -LiteralPath (Join-Path $root 'dist/HellishQuartJP')).Path
+$settings = & (Join-Path $PSScriptRoot 'Read-BuildConfig.ps1') -ConfigFile $ConfigFile
+$source = (Resolve-Path -LiteralPath (Join-Path $root ('dist/' + $settings.package_name))).Path
 $game = (Resolve-Path -LiteralPath $GameDirectory).Path.TrimEnd('\')
 if (!(Test-Path -LiteralPath (Join-Path $game 'Hellish Quart.exe'))) { throw 'Not the game directory.' }
 if ((Get-Item -LiteralPath (Join-Path $game 'UnityPlayer.dll')).VersionInfo.ProductVersion -notlike '2023.2.22f1*') {
@@ -21,7 +23,7 @@ $entries += [pscustomobject]@{
 $changes = @()
 foreach ($entry in $entries) {
     $relative = $entry.File.Replace('/', '\')
-    if ($relative -notmatch '^(BepInEx\\|HQJP\\|version\.dll$|winhttp\.dll$|doorstop_config\.ini$|\.doorstop_version$|README-HellishQuartJP\.txt$)') {
+    if ($relative -notmatch '^(BepInEx\\|HQJP\\|version\.dll$|winhttp\.dll$|doorstop_config\.ini$|\.doorstop_version$|README-HellishQuartJP\.txt$|README\.md$)') {
         throw "Unexpected package file: $relative"
     }
     $from = [IO.Path]::GetFullPath((Join-Path $source $relative))
