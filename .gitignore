@@ -1,0 +1,9 @@
+release/
+!/release/HellishQuartJP/AutoTranslator/Config.ini
+/dist/
+/build/
+/.venv/
+/bak/
+__pycache__/
+**/bin/
+**/obj/

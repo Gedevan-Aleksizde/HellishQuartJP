@@ -1,0 +1,65 @@
+Hellish Quart JP distribution - third-party components
+
+This is a community translation mod. The original Hellish Quart game and its
+assets belong to Kubold and are not included in this archive.
+No original game executable, UnityPlayer.dll, game assembly or game asset is included.
+
+Unmodified third-party components:
+
+BepInEx 5.4.23.6 (including BepInEx.Harmony and HarmonyXInterop)
+  Copyright (c) 2018 Bepis. MIT license for this release.
+  https://github.com/BepInEx/BepInEx/tree/v5.4.23.6
+  https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6
+
+XUnity.AutoTranslator 5.6.3.1 / XUnity.Common 1.0.5 / ResourceRedirector 2.1.0
+  Copyright (c) 2018 Bepis. MIT license.
+  https://github.com/bbepis/XUnity.AutoTranslator/tree/v5.6.3.1
+
+UnityDoorstop 4.6.0 (version.dll and winhttp.dll are identical copies)
+  LGPL-2.1. The binaries are unchanged; only the filename is different.
+  Corresponding source and build scripts: Sources/UnityDoorstop-4.6.0-source.zip
+  https://github.com/NeighTools/UnityDoorstop/tree/v4.6.0
+  Users may replace these shared libraries with compatible modified versions.
+
+MonoMod.Utils / MonoMod.RuntimeDetour 22.1.29.1
+  Copyright (c) 2015 - 2020 0x0ade. MIT license.
+  https://github.com/MonoMod/MonoMod/tree/v22.01.29.01
+
+HarmonyX 2.9.0 / Harmony 2.0 compatibility assembly
+  Copyright (c) 2020 BepInEx; Copyright (c) 2017 Andreas Pardeike. MIT licenses.
+  https://github.com/BepInEx/HarmonyX/tree/v2.9.0
+  https://github.com/pardeike/Harmony
+
+Mono.Cecil 0.10.4
+  Copyright (c) 2008 - 2015 Jb Evain; Copyright (c) 2008 - 2011 Novell, Inc.
+  MIT license. https://github.com/jbevain/cecil/tree/0.10.4
+
+ExIni 1.0.2.1
+  Copyright (c) 2015 usagirei. MIT license. https://github.com/Usagirei/ExIni
+
+Json.NET 13 (part of the optional XUnity endpoint helpers)
+  Copyright (c) 2007 James Newton-King. MIT license.
+  https://github.com/JamesNK/Newtonsoft.Json
+
+Mono class libraries in HQJP/Runtime (mscorlib.dll, System*.dll,
+Microsoft.CSharp.dll, Mono.Posix.dll, Mono.Security.dll and netstandard.dll)
+  Obtained from Unity Editor 2023.2.20f1, Windows unityjit-win32 profile;
+  netstandard.dll is from that profile's Facades directory.
+  Mono class libraries are generally MIT licensed, with third-party notices
+  described in Licenses/Mono-LICENSE.txt. The original DLLs are unchanged.
+  Contributors include Novell, Xamarin, Microsoft, Unity Technologies and others.
+  https://github.com/Unity-Technologies/mono
+  https://github.com/mono/mono
+
+UnityEngine.CoreModule.dll / UnityEngine.TextRenderingModule.dll /
+UnityEngine.IMGUIModule.dll / UnityEngine.DirectorModule.dll
+  Unity runtime components, Copyright Unity Technologies.
+  Unity Editor 2023.2.20f1 Windows x64 nondevelopment Mono player libraries,
+  unchanged. Origin: Editor/Data/PlaybackEngines/windowsstandalonesupport/
+  Variations/win64_player_nondevelopment_mono/Data/Managed in that editor.
+  These files retain their original Unity licensing; the mod's open-source
+  license does not relicense Unity runtime components.
+
+HQJP.RuntimePatcher is supplied with its source in Sources/RuntimePatcher.cs.
+It selects the matching full text, IMGUI and Director modules to preload.
+No original game file is rewritten by this patcher.

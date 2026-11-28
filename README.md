@@ -1,3 +1,36 @@
+# Hellish Quart JP 独自プラグイン版
+
+このリポジトリでプラグイン・依存関係・配布パッケージをビルドします。
+ゲーム内で日本語を選択した場合だけ訳文を適用します。XUnityは使用しません。
+
+## ビルド
+
+Git、uv、.NET SDK 9.0.320、Visual Studio 2022のC++ビルドツールとWindows SDK、Unity Editor 2023.2.20f1が必要です。
+このフォルダを作業ディレクトリにして実行してください。
+
+```powershell
+uv sync --locked
+uv run --locked python -m unittest discover -s tests -v
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/Build-Distribution.ps1
+```
+
+翻訳元の既定値は `../po/ja/ja.po` です。POはこのリポジトリや配布物にコピーしません。
+別の場所のPOを使う場合：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/Build-Distribution.ps1 -PoFile 'C:/translations/ja.po'
+```
+
+配布物は `dist/HellishQuartJP/` と `dist/HellishQuartJP-<Version>-Unity2023.2.22-win-x64.zip` に出力します。
+`fuzzy` の訳文も収録し、POのフラグは変更しません。
+依存ソースは `external/` のsubmodule、NuGet依存関係は `dependencies/locks/` で固定します。
+復元処理はBepInExとDoorstopだけを対象とし、旧版のMelonLoader・XUnityのsubmoduleは使用しません。
+詳細は [依存関係の復元手順](dependencies/README.md) を参照してください。
+
+---
+
+以下は旧MelonLoader・XUnity版の資料です。
+
 # Hellish Quart Japanese Translation Mod
 
 [Hellish Quart](https://store.steampowered.com/app/1000360/Hellish_Quart/) のテキストを日本語化します

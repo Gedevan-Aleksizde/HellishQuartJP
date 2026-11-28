@@ -4,3 +4,9 @@
 [submodule "XUnity.AutoTranslator"]
 	path = XUnity.AutoTranslator
 	url = git@github.com:bbepis/XUnity.AutoTranslator.git
+[submodule "external/BepInEx"]
+	path = external/BepInEx
+	url = https://github.com/BepInEx/BepInEx.git
+[submodule "external/UnityDoorstop"]
+	path = external/UnityDoorstop
+	url = https://github.com/NeighTools/UnityDoorstop.git

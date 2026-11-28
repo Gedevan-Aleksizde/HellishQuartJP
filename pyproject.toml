@@ -1,0 +1,9 @@
+[project]
+name = "hellishquartjp-tools"
+version = "0.1.0"
+description = "PO/MO translation tools for Hellish Quart JP"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[tool.uv]
+package = false

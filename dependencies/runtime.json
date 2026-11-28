@@ -1,0 +1,121 @@
+{
+  "sources": [
+    {
+      "path": "external/BepInEx",
+      "url": "https://github.com/BepInEx/BepInEx.git",
+      "version": "5.4.23.6",
+      "commit": "4865251c5251293dbd7040c1d8796d277857e47f"
+    },
+    {
+      "path": "external/BepInEx/submodules/BepInEx.Harmony",
+      "url": "https://github.com/BepInEx/BepInEx.Harmony",
+      "commit": "d4cdcb4cdeac14a0b77012165f5f5a9f5032a9fa"
+    },
+    {
+      "path": "external/UnityDoorstop",
+      "url": "https://github.com/NeighTools/UnityDoorstop.git",
+      "version": "4.6.0",
+      "commit": "1c3ece1f1e6c20f4aa74d5402baabf8a0098d282"
+    }
+  ],
+  "bepinexAssemblies": [
+    "0Harmony.dll",
+    "0Harmony20.dll",
+    "BepInEx.Harmony.dll",
+    "BepInEx.Preloader.dll",
+    "BepInEx.dll",
+    "HarmonyXInterop.dll",
+    "Mono.Cecil.Mdb.dll",
+    "Mono.Cecil.Pdb.dll",
+    "Mono.Cecil.Rocks.dll",
+    "Mono.Cecil.dll",
+    "MonoMod.RuntimeDetour.dll",
+    "MonoMod.Utils.dll"
+  ],
+  "mono": {
+    "unityVersion": "2023.2.20f1",
+    "files": [
+      {
+        "name": "Microsoft.CSharp.dll",
+        "source": "Microsoft.CSharp.dll",
+        "sha256": "084b09278c39ac06e2b9e6a853c35a83d89fa85e20eae873d400698735ced0c9"
+      },
+      {
+        "name": "Mono.Posix.dll",
+        "source": "Mono.Posix.dll",
+        "sha256": "83df2cd2afa23f2e90d7258c7adc7235f085274703a371d0525621f4fb4c906a"
+      },
+      {
+        "name": "Mono.Security.dll",
+        "source": "Mono.Security.dll",
+        "sha256": "bd89653eafe878bcfd3165d000d277163985f21fdd55fd30680a65b6b024a33f"
+      },
+      {
+        "name": "mscorlib.dll",
+        "source": "mscorlib.dll",
+        "sha256": "ef3885425e230cac5c275485943527684182de69b90ed26c93352e39251faadd"
+      },
+      {
+        "name": "netstandard.dll",
+        "source": "Facades/netstandard.dll",
+        "sha256": "6ae62e082dc494a2433984177f60ca4db5fae69b1f360a8b33754172b310b8c5"
+      },
+      {
+        "name": "System.Configuration.dll",
+        "source": "System.Configuration.dll",
+        "sha256": "5adadfa1595ac01128ed7a804dff648e7dd39a8261eeac6745ba69d01521268d"
+      },
+      {
+        "name": "System.Core.dll",
+        "source": "System.Core.dll",
+        "sha256": "8255a459f3bc8af6bb1cc4f1309f6d99b499d05c10582e418606f6b0282051e8"
+      },
+      {
+        "name": "System.Data.dll",
+        "source": "System.Data.dll",
+        "sha256": "a409a6db2cd45755a5991dd603a0fabd66f6d4af4d64c1380ecdabe485c8a234"
+      },
+      {
+        "name": "System.dll",
+        "source": "System.dll",
+        "sha256": "366d4436b2efde50b14332daafa0c434e5c09526a4bac8d9976d1dd9dcc3b1eb"
+      },
+      {
+        "name": "System.Net.Http.dll",
+        "source": "System.Net.Http.dll",
+        "sha256": "0279179b0da86d3ccb2af465607e68cc8ed0226f8b6fc70433a3b9a892c078f6"
+      },
+      {
+        "name": "System.Numerics.dll",
+        "source": "System.Numerics.dll",
+        "sha256": "10c40df322a1d61422c9ca7891f98a9c5542d5b206b54aa8a942a6484fb2ab46"
+      },
+      {
+        "name": "System.Runtime.Serialization.dll",
+        "source": "System.Runtime.Serialization.dll",
+        "sha256": "2839505fdf7271c6a3551ee14f18bfde1f3c73abf7792be4d1d8fd1512194788"
+      },
+      {
+        "name": "System.Security.dll",
+        "source": "System.Security.dll",
+        "sha256": "620a1ffe5ca9922e3ad12cd92585a6b0a8f36dbd230d773699b2be0846945b7d"
+      },
+      {
+        "name": "System.Xml.dll",
+        "source": "System.Xml.dll",
+        "sha256": "28cd21a059579e80117392280c19f32f43acc8603a6c27997f804676e86772b4"
+      },
+      {
+        "name": "System.Xml.Linq.dll",
+        "source": "System.Xml.Linq.dll",
+        "sha256": "e978d6431e17f17cee65d8cc96cbdcc8e51d7f17f8ec3c54c6fed7bc30da0e68"
+      }
+    ]
+  },
+  "xmake": {
+    "version": "3.1.1",
+    "url": "https://github.com/xmake-io/xmake/releases/download/v3.1.1/xmake-v3.1.1.win64.zip",
+    "sha256": "33fdf2f34a0e45fa731c000d59590d27b13dec7011f69cbf575004ed9279b4a2",
+    "exeSha256": "adf3d22413ca7d5116c5c20dbe6723aff4485cd9031e42fa59d29999002c5234"
+  }
+}

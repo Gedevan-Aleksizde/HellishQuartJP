@@ -1,0 +1,32 @@
+﻿Hellish Quart JP 開発・配布手順
+
+publicリポジトリのルート（src、tools があるフォルダ）で実行します。
+詳細な翻訳手順：../po/ja/作業手順.txt
+翻訳の正本：../po/ja/ja.po
+用語集：../po/ja/terminology.csv
+
+Python 環境の準備（uv を導入後、プロジェクトルートで実行）：
+  uv sync --locked
+Python は .python-version の 3.12.12、依存関係は pyproject.toml と uv.lock で管理します。
+テスト：
+  uv run --locked python -m unittest discover -s tests -v
+
+配布物をビルドする：
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/Build-Distribution.ps1
+出力：dist/HellishQuartJP/ と dist のバージョン名付き ZIP。
+fuzzy の訳文も収録し、PO のフラグは変更しません。
+ゲームの言語が日本語の場合だけ訳文を適用します。
+
+依存ソース：external/BepInEx/ と external/UnityDoorstop/（コミット固定のsubmodule）
+管理DLL：NuGet.Config と dependencies/locks/（ロックモードで復元）
+Monoライブラリ：Unity Editor 2023.2.20f1からハッシュ検証して取得
+生成先：build/dependencies/（Git管理対象外）
+手動復元：powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/Restore-Dependencies.ps1
+必要な開発環境の詳細：dependencies/README.md
+ライセンス・説明書：tools/distribution/ と LICENSE
+ゲームの Managed フォルダはビルド時の型参照に使用します。
+
+配布用のコピーを更新する：
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/Publish-Distribution.ps1
+このコマンドはdist内の配布物を検証して場所を表示します。追加のコピーは作りません。
+ゲームのインストール先やプロジェクトルート自体を置換しません。

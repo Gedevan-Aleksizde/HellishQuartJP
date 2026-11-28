@@ -1,0 +1,31 @@
+﻿Hellish Quart JP - standalone localization plugin
+
+The game and its assets belong to Kubold and are not included.
+This package contains no XUnity AutoTranslator or replacement UnityEngine modules.
+The localization plugin, GNU MO reader and font API patcher use the project's
+Apache-2.0 license. Their sources are supplied in HQJP/Sources.
+
+BepInEx 5.4.23.6: Copyright (c) 2018 Bepis, MIT for this release.
+  https://github.com/BepInEx/BepInEx/tree/v5.4.23.6
+UnityDoorstop 4.6.0: LGPL-2.1. Built from the pinned official source, without source modifications.
+  The same x64 build is supplied as version.dll / winhttp.dll.
+  Corresponding source: Sources/UnityDoorstop-4.6.0-source.zip
+  https://github.com/NeighTools/UnityDoorstop/tree/v4.6.0
+  Users may substitute compatible modified shared libraries.
+MonoMod 22.1.29.1: Copyright (c) 2015 - 2020 0x0ade, MIT.
+  https://github.com/MonoMod/MonoMod/tree/v22.01.29.01
+HarmonyX 2.9.0 / Harmony compatibility assembly: MIT.
+  Copyright (c) 2020 BepInEx; Copyright (c) 2017 Andreas Pardeike.
+  https://github.com/BepInEx/HarmonyX/tree/v2.9.0
+Mono.Cecil 0.10.4: MIT.
+  Copyright (c) 2008 - 2015 Jb Evain; Copyright (c) 2008 - 2011 Novell, Inc.
+  https://github.com/jbevain/cecil/tree/0.10.4
+Mono class libraries: generally MIT; see Licenses/Mono-LICENSE.txt.
+  Obtained unchanged from Unity Editor 2023.2.20f1, Windows unityjit-win32;
+  netstandard.dll is from its Facades directory.
+  Contributors include Novell, Xamarin, Microsoft, Unity Technologies and others.
+  https://github.com/Unity-Technologies/mono
+
+Exact source commits, tool version and Mono file hashes: HQJP/DEPENDENCIES.json.
+Third-party license texts are in HQJP/Licenses.
+PO and extracted source text are development inputs, excluded from this binary release.
